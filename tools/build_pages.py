@@ -5,7 +5,7 @@ import html, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-REPO = "https://github.com/OWNER/hog-cycle-value"   # 仓库建好后改成实际地址
+REPO = "https://github.com/d202480025-code/hog-cycle-value"   # 仓库建好后改成实际地址
 REPORT = REPO + "/blob/main/REPORT.md"
 
 T = {
