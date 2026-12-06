@@ -1,0 +1,22 @@
+# 猪周期估值台
+
+用“成本差”给猪企估值的开源研究：
+
+- **网站**（`docs/`）：周期看板、价格与中枢图、估值计算器、七条结论的理论与推理。
+- **文字报告**（[REPORT.md](REPORT.md)）：方法、每个参数怎么算、依据是什么、可能错在哪。
+
+## 本地使用
+
+直接用浏览器打开 `docs/index.html`。要复算，运行 `python3 tools/value.py`。
+
+## 每日更新
+
+`tools/update.py` 只用 Python 标准库：拉取公开数据 → 运行 `tools/make_data.py` 重建 `docs/data.json` → 有变化就提交并推送。不调用大模型。
+
+```
+20 7 * * * cd ~/hog-cycle-value && /usr/bin/python3 tools/update.py >> ~/hog-cycle-value-update.log 2>&1
+```
+
+修改结论文字：编辑 `tools/build_pages.py`，再运行 `python3 tools/build_pages.py`。
+
+研究记录，不构成投资建议。
