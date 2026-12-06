@@ -56,7 +56,33 @@ def build():
         if k > last_ratio:
             ratio[k] = v
 
-    piglet = mq_series(mq, "piglet")
+    # 仔猪：官方集贸月均（data/monthly_piglet_price.csv）为主，MaxQuant 只补之后的新月份；周价只用于看板最新值
+    piglet_m = {r["month"]: num(r["piglet_yuan_per_kg"]) for r in read("monthly_piglet_price.csv")
+                if num(r["piglet_yuan_per_kg"]) is not None}
+    last_pg = max(piglet_m) if piglet_m else ""
+    for k, (v, _, _) in mq_series(mq, "piglet").items():
+        if k > last_pg:
+            piglet_m[k] = v
+    piglet_w = {}
+    for r in read("mq_weekly.csv"):
+        if r.get("指标代码") == "piglet" and num(r.get("数值")) is not None:
+            piglet_w[r["采集日/期间末"]] = num(r["数值"])
+
+    # 能繁母猪：2021 年以前的年末/季末数（data/sows_before_2021.csv）接上月度序列
+    for r in read("sows_before_2021.csv"):
+        if r["month"] not in sows and num(r["sows_10k_head"]) is not None:
+            sows[r["month"]] = (num(r["sows_10k_head"]), "", r["source_url"])
+
+    # CPI：把各年价格换算成最近一年的物价水平（最新一年还没有全年 CPI 时，按上一年计）
+    cpi = {int(r["year"]): num(r["cpi_yoy_pct"]) for r in read("cpi_annual.csv") if num(r["cpi_yoy_pct"]) is not None}
+    idx, base_year = {}, None
+    if cpi:
+        y0 = min(cpi) - 1
+        idx[y0] = 1.0
+        for y in sorted(cpi):
+            idx[y] = idx[y - 1] * (1 + cpi[y] / 100)
+        base_year = max(idx)
+        idx = {y: v / idx[base_year] for y, v in idx.items()}
 
     annual = []
     for r in read("annual_cost_center.csv"):
@@ -72,9 +98,12 @@ def build():
     sk, (sv, syoy, _) = latest(sows)
     rk, rv = latest(ratio)
     kp = {"price": [pk, pv], "sows": [sk, sv, syoy], "ratio": [rk, rv]}
-    if piglet:
-        gk, (gv, _, _) = latest(piglet)
-        kp["piglet"] = [gk, gv]
+    if piglet_m:
+        gk, gv = latest(piglet_m)
+        kp["piglet"] = [gk + " 月均", gv]
+        if piglet_w and max(piglet_w)[:7] > gk:
+            wk = max(piglet_w)
+            kp["piglet"] = [wk + " 周价", piglet_w[wk]]
 
     out = {
         "updated": datetime.date.today().isoformat(),
@@ -82,6 +111,18 @@ def build():
         "sows": sorted([k, v[0]] for k, v in sows.items() if v[0]),
         "ratio": sorted([k, v] for k, v in ratio.items()),
         "annual": annual,
+        "piglet": sorted([k, v] for k, v in piglet_m.items()),
+        "cpi_index": {str(y): round(v, 4) for y, v in idx.items()},
+        "cpi_base_year": base_year,
+        # 能繁母猪正常保有量与绿/黄区间（农业农村部生猪产能调控方案，三版）
+        "sow_regimes": [
+            {"from": "2021-09", "to": "2024-02", "normal": 4100, "green": [95, 105], "yellow": [90, 110],
+             "src": "https://fgs.moa.gov.cn/flfg/202109/t20210923_6377327.htm"},
+            {"from": "2024-03", "to": "2026-04", "normal": 3900, "green": [92, 105], "yellow": [85, 110],
+             "src": "https://xmsyj.moa.gov.cn/gzdt/202402/t20240229_6449331.htm"},
+            {"from": "2026-05", "to": None, "normal": 3750, "green": [92, 103], "yellow": [88, 106],
+             "src": "https://www.agri.cn/zx/hxgg/202605/t20260514_8836581.htm"},
+        ],
         "kpi": kp,
     }
     import shutil

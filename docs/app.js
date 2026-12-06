@@ -32,6 +32,13 @@ function lineChart(el, series, opt = {}) {
   const yStep = Math.max(1, Math.round((x1 - x0) / 8));
   for (let yr = Math.ceil(x0); yr <= x1; yr += yStep)
     g += `<text x="${sx(yr)}" y="${H - 8}" class="ax" text-anchor="middle">${yr}</text>`;
+  (opt.bands || []).forEach(b => {
+    const bx0 = sx(Math.max(b.x0, x0)), bx1 = sx(Math.min(b.x1, x1));
+    if (bx1 <= bx0) return;
+    const by0 = sy(Math.min(b.y1, y1)), by1 = sy(Math.max(b.y0, y0));
+    g += `<rect x="${bx0}" y="${by0}" width="${bx1 - bx0}" height="${Math.max(0, by1 - by0)}" fill="${b.color}" opacity="${b.op ?? 0.16}"/>`;
+    if (b.label) g += `<text x="${bx0 + 4}" y="${T + 12}" class="ax">${b.label}</text>`;
+  });
   (opt.hlines || []).forEach(h => {
     g += `<line x1="${L}" x2="${W - R}" y1="${sy(h.y)}" y2="${sy(h.y)}" class="hl"/><text x="${W - R - 4}" y="${sy(h.y) - 5}" class="ax" text-anchor="end">${h.label}</text>`;
   });
@@ -59,33 +66,58 @@ const ym = k => +k.slice(0, 4) + (+k.slice(5, 7) - 0.5) / 12;
   $("#k-sows").textContent = Math.round(k.sows[1]).toLocaleString(); $("#k-sows-t").textContent = `${k.sows[0]} · 同比 ${k.sows[2] || "—"}%`;
   if (k.piglet) { $("#k-piglet").textContent = fmt(k.piglet[1], 2); $("#k-piglet-t").textContent = k.piglet[0]; }
 
-  const price = D.price.map(([m, v]) => [ym(m), v]);
-  const A = D.annual;
-  lineChart($("#chart-center"), [
-    { name: "月度活猪价（集贸）", color: "#5aa9ff", w: 1.6, data: price },
-    { name: "散户完全成本（年度，长期价格中枢）", color: "#f5b041", step: true, w: 2.4, data: A.map(a => [a.year, a.backyard]) },
-    { name: "规模场完全成本（年度）", color: "#3ecf8e", step: true, dash: "5 4", data: A.map(a => [a.year, a.scale]) },
-  ], { ymin: 4, h: 360 });
-  lineChart($("#chart-sows"), [{ name: "能繁母猪存栏（万头）", color: "#f5b041", data: D.sows.map(([m, v]) => [ym(m), v]) }],
-    { hlines: [{ y: 3750, label: "正常保有量 3,750" }] });
+  const A = D.annual, CI = D.cpi_index || {}, BY = D.cpi_base_year;
+  // 实际价格：按 CPI 换算成 BY 年物价；还没有全年 CPI 的年份按 BY 年计
+  const defl = (y, v) => v == null ? null : v / (CI[String(y)] ?? 1);
+  const PATH = [[2026, 13.9], [2028, 13.6], [2031, 13.2], [2035, 12.98]];  // 只画到 2035，后段见计算器
+  function drawCenter(real) {
+    const f = real ? defl : (y, v) => v;
+    const S = [
+      { name: real ? `月度活猪价（按 ${BY} 年物价）` : "月度活猪价（集贸，当年价）", color: "#5aa9ff", w: 1.6, data: D.price.map(([m, v]) => [ym(m), f(+m.slice(0, 4), v)]) },
+      { name: "散户完全成本（年度，长期价格中枢）", color: "#f5b041", step: true, w: 2.4, data: A.map(a => [a.year, f(a.year, a.backyard)]) },
+      { name: "规模场完全成本（年度）", color: "#3ecf8e", step: true, dash: "5 4", data: A.map(a => [a.year, f(a.year, a.scale)]) },
+    ];
+    if (real) S.push({ name: "估值用的长期猪价路径（不变价，基准）", color: "#c0392b", dash: "2 4", w: 2, data: PATH });
+    lineChart($("#chart-center"), S, { ymin: 4, h: 360 });
+    $$("[data-real]").forEach(b => b.classList.toggle("on", (b.dataset.real === "1") === real));
+    const rows = [[2010, 2017], [2021, 2025]].map(([a, b]) => {
+      const s = A.filter(x => x.year >= a && x.year <= b && x.backyard);
+      const p = s.reduce((t, x) => t + f(x.year, x.price), 0) / s.length, c = s.reduce((t, x) => t + f(x.year, x.backyard), 0) / s.length;
+      return `<tr><td>${a}–${b}</td><td>${fmt(p, 2)}</td><td>${fmt(c, 2)}</td><td><b>${fmt(p / c, 2)}</b></td></tr>`;
+    });
+    $("#center-table").innerHTML = rows.join("");
+    $("#center-unit").textContent = real ? `元/kg，按 ${BY} 年物价` : "元/kg，当年价";
+  }
+  $$("[data-real]").forEach(b => b.onclick = () => drawCenter(b.dataset.real === "1"));
+  drawCenter(true);
+
+  // 能繁母猪：全部历史 + 三版调控方案的绿/黄/红区（按月份切换）
+  const bands = [];
+  const end = ym(D.sows[D.sows.length - 1][0]) + 0.3;
+  (D.sow_regimes || []).forEach(g => {
+    const a = ym(g.from) - 1 / 24, b = g.to ? ym(g.to) + 1 / 24 : end, N = g.normal / 100;
+    bands.push({ x0: a, x1: b, y0: 0, y1: 1e5, color: "#e74c3c", op: 0.10 });
+    bands.push({ x0: a, x1: b, y0: g.yellow[0] * N, y1: g.yellow[1] * N, color: "#f1c40f", op: 0.22 });
+    bands.push({ x0: a, x1: b, y0: g.green[0] * N, y1: g.green[1] * N, color: "#2ecc71", op: 0.28 });
+    bands.push({ x0: a, x1: b, y0: g.normal - 4, y1: g.normal + 4, color: "#2e7d32", op: 0.9 });
+  });
+  const sw = D.sows.map(([m, v]) => [ym(m), v]);
+  lineChart($("#chart-sows"), [
+    { name: "能繁母猪存栏（万头；2021 年前为年末/季末数）", color: "#1f2328", w: 2, data: sw },
+  ], { bands, ymin: 2800, ymax: 5400, h: 340 });
+  const cur = (D.sow_regimes || []).slice(-1)[0];
+  if (cur) $("#k-sows-t").textContent += ` · 正常保有量 ${cur.normal.toLocaleString()} 的 ${fmt(k.sows[1] / cur.normal * 100, 1)}%`;
   lineChart($("#chart-ratio"), [{ name: "猪粮比", color: "#5aa9ff", data: D.ratio.map(([m, v]) => [ym(m), v]) }],
     { ymin: 3, yd: 1, hlines: [{ y: 5, label: "一级预警 5:1" }, { y: 7, label: "盈亏平衡约 7:1（2021 年预案）" }] });
 
-  // 中枢统计表
-  const rows = [[2010, 2017], [2021, 2025]].map(([a, b]) => {
-    const s = A.filter(x => x.year >= a && x.year <= b && x.backyard);
-    const p = s.reduce((t, x) => t + x.price, 0) / s.length, c = s.reduce((t, x) => t + x.backyard, 0) / s.length;
-    return `<tr><td>${a}–${b}</td><td>${fmt(p, 2)}</td><td>${fmt(c, 2)}</td><td><b>${fmt(p / c, 2)}</b></td></tr>`;
-  });
-  $("#center-table").innerHTML = rows.join("");
 }).catch(() => { $("#updated").textContent = "数据加载失败（本地打开请用浏览器直接打开 docs/index.html 所在的网址）"; });
 
 /* ---------- 估值计算器 ---------- */
 const PRESETS = {
   example: { H: 8190, W: 126.18, cost: 10.95, disc: 0, book: 765, minority: 3, shares: 56.998, price: 43,
-    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1 },
+    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 0, debt: 0, cash: "" },
   blank: { H: "", W: 120, cost: "", disc: 0, book: "", minority: 0, shares: "", price: "",
-    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1 },
+    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 0, debt: 0, cash: "" },
 };
 const PATHS = { base: [13.6, 13.2, 12.7, 12.2], slow: [13.7, 13.5, 13.1, 12.8], fast: [13.6, 13.0, 12.3, 11.8] };
 
@@ -107,6 +139,7 @@ function interp(anc, y) {
 // 与研究报告 tools/value.py 同一算法
 function value(p, rOverride) {
   const r = (rOverride ?? p.r) / 100, g = p.g / 100, N = 80;
+  const pi = (p.pi || 0) / 100, inf = t => (1 + pi) ** t;   // 猪价、成本都按不变价填，这里统一乘上通胀
   const kg = p.H * 1e4 * p.W;                      // 年出栏公斤数
   const book = p.book * 1e8, sh = p.shares * 1e8;
   const anc = { 2028: p.a2028, 2031: p.a2031, 2040: p.a2040, 2050: p.a2050 };
@@ -114,20 +147,23 @@ function value(p, rOverride) {
   let v = 0, el = 0, parts = { trough: 0, peak: 0, near: 0, mid: 0, tail: 0 };
   while (el < p.trough - 1e-9) {
     const du = Math.min(1, p.trough - el); el += du;
-    const x = kg * p.loss * du / (1 + r) ** el; v += x; parts.trough += x;
+    const x = kg * p.loss * du * inf(el) / (1 + r) ** el; v += x; parts.trough += x;
   }
   let c = 0;
   for (let t = 1; t <= N; t++) {
     const y = 2026 + p.trough + t;
     c = kg * m(y) - g * book;
-    const x = c * (1 + g) ** (t - 1) / (1 + r) ** (p.trough + t);
+    const x = c * (1 + g) ** (t - 1) * inf(p.trough + t) / (1 + r) ** (p.trough + t);
     v += x; if (y <= 2035.5) parts.near += x; else if (y <= 2050.5) parts.mid += x; else parts.tail += x;
   }
-  const tv = c * (1 + g) / (r - g) / (1 + r) ** (p.trough + N); v += tv; parts.tail += tv;
-  const pk = kg * p.peak / (1 + r) ** (p.trough + 1); v += pk; parts.peak = pk;
+  const G = (1 + g) * (1 + pi) - 1;
+  const tv = r > G ? c * (1 + g) ** (N - 1) * inf(p.trough + N) * (1 + G) / (r - G) / (1 + r) ** (p.trough + N) : NaN; v += tv; parts.tail += tv;
+  const pk = kg * p.peak * inf(p.trough + 1) / (1 + r) ** (p.trough + 1); v += pk; parts.peak = pk;
   const k = (1 - p.minority / 100) / sh;
   Object.keys(parts).forEach(x => parts[x] *= k);
-  return { v: v * k, parts, m };
+  parts.debt = -(p.debt || 0) * 1e8 / sh;                    // 要另外偿还的有息负债，全部由股东承担
+  const troughLoss = p.loss < 0 ? -kg * p.loss * p.trough / 1e8 : 0; // 低谷累计亏损（亿元，未折现）
+  return { v: v * k + parts.debt, parts, m, troughLoss };
 }
 function irr(p) {
   if (!(p.price > 0)) return null;
@@ -144,8 +180,9 @@ function calc() {
   <div class="kpis two"><div class="kpi"><label>每股内在价值（要求 ${fmt(p.r, 1)}% 年回报）</label><div class="v">${fmt(R.v, 1)}<small>元/股</small></div><div class="s">按此价或更低买入，预期回报不低于 ${fmt(p.r, 1)}%</div></div>
   <div class="kpi"><label>按当前价 ${p.price > 0 ? fmt(p.price, 2) : "—"} 元买入的预期年回报</label><div class="v">${ir == null ? "—" : fmt(ir, 1)}<small>%</small></div><div class="s">${ir == null ? "填入当前股价" : ir >= p.r ? "高于要求回报" : "低于要求回报"}</div></div></div>
   <table><tr><th>年份</th>${yrs.map(y => `<th>${y}</th>`).join("")}</tr><tr><td>每公斤赚的钱 m</td>${yrs.map(y => `<td>${fmt(R.m(y), 2)}</td>`).join("")}</tr></table>
-  <table><tr><th>价值来自</th><th>低谷</th><th>低谷后高位</th><th>正常年份至 2035</th><th>2036–2050</th><th>2050 以后</th></tr>
-  <tr><td>每股（元）</td><td>${fmt(R.parts.trough, 1)}</td><td>${fmt(R.parts.peak, 1)}</td><td>${fmt(R.parts.near, 1)}</td><td>${fmt(R.parts.mid, 1)}</td><td>${fmt(R.parts.tail, 1)}</td></tr></table>
+  <table><tr><th>价值来自</th><th>低谷</th><th>低谷后高位</th><th>正常年份至 2035</th><th>2036–2050</th><th>2050 以后</th><th>扣负债</th></tr>
+  <tr><td>每股（元）</td><td>${fmt(R.parts.trough, 1)}</td><td>${fmt(R.parts.peak, 1)}</td><td>${fmt(R.parts.near, 1)}</td><td>${fmt(R.parts.mid, 1)}</td><td>${fmt(R.parts.tail, 1)}</td><td>${fmt(R.parts.debt, 1)}</td></tr></table>
+  ${p.cash > 0 ? `<p class="note">${R.troughLoss > p.cash ? "<b>⚠ 扛不过低谷：</b>" : "低谷检查："}低谷按你填的参数累计亏约 ${fmt(R.troughLoss, 0)} 亿元，可动用现金和未用授信 ${fmt(p.cash, 0)} 亿元。${R.troughLoss > p.cash ? "缺口要靠增发、卖资产或债务重组补，现有股东会被摊薄，上面的每股价值不再成立。" : "够用，但还要扣掉期间到期的债。"}</p>` : ""}
   <table><tr><th>要求回报</th><th>8%</th><th>9%</th><th>10%</th><th>11%</th><th>12%</th></tr><tr><td>每股价值</td>${[8, 9, 10, 11, 12].map(x => `<td>${fmt(value(p, x).v, 1)}</td>`).join("")}</tr></table>`;
 }
 $$("#calc input").forEach(i => i.addEventListener("input", calc));

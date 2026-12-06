@@ -119,8 +119,9 @@ FIELDS = [
    ("H", "正常化年出栏（万头）", "p-output"), ("W", "出栏均重（kg/头）", "p-output"),
    ("cost", "稳态完全成本（元/kg）", "p-cost"), ("disc", "卖价折价（元/kg）", "p-disc"),
    ("book", "归母净资产（亿元）", "p-book"), ("minority", "少数股东占利润（%）", "p-minority"),
-   ("shares", "总股本（亿股，扣库存股）", "p-shares"), ("price", "当前股价（元）", "p-shares")]),
- ("你的要求", [("r", "要求年回报（%）", "p-rate"), ("g", "长期增长（%）", "p-rate")]),
+   ("shares", "总股本（亿股，扣库存股）", "p-shares"), ("price", "当前股价（元）", "p-shares"),
+   ("debt", "要另外偿还的有息负债（亿元）", "p-debt"), ("cash", "可动用现金 + 未用授信（亿元，选填）", "p-debt")]),
+ ("你的要求", [("r", "要求年回报（%）", "p-rate"), ("g", "长期增长（%）", "p-rate"), ("pi", "长期通胀（%）", "p-rate")]),
 ]
 
 CSS = (ROOT / "tools" / "style.css").read_text(encoding="utf-8")
@@ -134,7 +135,7 @@ def a(item):
     return f'<a href="{html.escape(url)}"{" target=_blank rel=noopener" if ext else ""}>{html.escape(name)}{" ↗" if ext else ""}</a>'
 
 
-NAV = [("dash", "周期看板"), ("center", "价格与中枢"), ("calc-tab", "估值计算器"), ("theory", "理论与结论"), ("sources", "数据与来源")]
+NAV = [("dash", "周期看板"), ("center", "价格与中枢"), ("calc-tab", "估值计算器"), ("sell", "卖点预估"), ("theory", "理论与结论"), ("sources", "数据与来源")]
 
 
 def shell(title, body, prefix="", spa=False):
@@ -177,18 +178,26 @@ def build():
 <div class="kpis"><div class="kpi"><label>全国活猪价（集贸）</label><div class="v"><span id="k-price">—</span><small>元/kg</small></div><div class="s" id="k-price-t"></div></div>
 <div class="kpi"><label>猪粮比</label><div class="v"><span id="k-ratio">—</span><small>: 1</small></div><div class="s" id="k-ratio-t"></div></div>
 <div class="kpi"><label>能繁母猪存栏</label><div class="v"><span id="k-sows">—</span><small>万头</small></div><div class="s" id="k-sows-t"></div></div>
-<div class="kpi"><label>仔猪价格</label><div class="v"><span id="k-piglet">—</span><small>元/kg</small></div><div class="s" id="k-piglet-t"></div></div></div>
-<div class="grid2"><div class="panel"><p class="eyebrow">能繁母猪 · 领先约 10 个月</p><div id="chart-sows" class="chart"></div></div>
-<div class="panel"><p class="eyebrow">猪粮比 · 低于 5:1 触发收储</p><div id="chart-ratio" class="chart"></div></div></div>
+<div class="kpi"><label>仔猪价格（集贸）</label><div class="v"><span id="k-piglet">—</span><small>元/kg</small></div><div class="s" id="k-piglet-t"></div></div></div>
+<div class="panel"><p class="eyebrow">能繁母猪 · 领先约 10 个月 · 国家调控区间</p><div id="chart-sows" class="chart"></div>
+<p class="note">深绿线是农业农村部定的“正常保有量”，浅绿是绿区（正常波动），黄是黄区（大幅波动，启动调控），淡红是红区（过度波动）。这条线是动态调整的，三版方案各不相同：
+<a href="https://fgs.moa.gov.cn/flfg/202109/t20210923_6377327.htm" target=_blank rel=noopener>2021 年 9 月</a> 定 4,100 万头，绿区 95%–105%，黄区 90%–110%；
+<a href="https://xmsyj.moa.gov.cn/gzdt/202402/t20240229_6449331.htm" target=_blank rel=noopener>2024 年 2 月</a> 改为 3,900 万头，绿区 92%–105%，黄区 85%–110%；
+<a href="https://www.agri.cn/zx/hxgg/202605/t20260514_8836581.htm" target=_blank rel=noopener>2026 年 5 月</a> 改为 3,750 万头，绿区 92%–103%，黄区 88%–106%。
+2021 年 9 月以前没有调控方案，不画区间。2021 年以前只有年末、季末数，来自统计年鉴和国家统计局（每点出处见 <a href="data/sows_before_2021.csv">CSV</a>）。</p></div>
+<div class="panel" style="margin-top:16px"><p class="eyebrow">猪粮比 · 低于 5:1 触发收储</p><div id="chart-ratio" class="chart"></div></div>
 <div class="panel" style="margin-top:16px"><p class="eyebrow">怎么读</p><ol class="steps">
 <li>能繁母猪减少，约 10 个月后肥猪供给才减少。所以母猪降了、猪价还在跌，并不矛盾。</li>
 <li>猪粮比低于 5:1 时，国家会启动收储，这相当于给低谷价格托个底。它影响低谷有多深，不影响长期平均。</li>
 <li>高价通常只维持 5–6 个月，近两轮比以前更短。</li></ol></div></section>"""
     center = """<section id="center"><p class="eyebrow">价格与中枢</p><h1>猪价围着散户完全成本上下摆动</h1>
 <p class="lead">蓝线是每月猪价，橙线是当年散户的完全成本（含自家劳动的工钱）。单年偏离很大，但一个完整周期平均下来，价格正好落在橙线上。这就是“长期价格中枢”。</p>
-<div class="panel"><div id="chart-center" class="chart"></div></div>
+<div class="panel"><div class="btns"><span class="note">价格口径：</span><button type="button" data-real="1">扣除通胀（按最近一年物价）</button><button type="button" data-real="0">当年价</button></div>
+<div id="chart-center" class="chart"></div>
+<p class="note">二十年里物价涨了约一半，直接比较 2006 年和今天的猪价会失真。默认按国家统计局 CPI（<a href="https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=CN" target=_blank rel=noopener>世界银行转列</a>，<a href="data/cpi_annual.csv">CSV</a>）把每年价格换算成最近一年的物价。同一年的猪价和成本一起换算，所以“猪价 ÷ 成本”的比值不受影响。红色虚线是估值计算器默认的长期猪价路径，按 2026 年物价表示，不含未来通胀。</p></div>
 <div class="grid2" style="margin-top:16px"><div class="panel"><p class="eyebrow">周期平均：猪价 ÷ 散户完全成本</p>
 <table><tr><th>时段</th><th>平均猪价</th><th>散户完全成本</th><th>比值</th></tr><tbody id="center-table"></tbody></table>
+<p class="note">单位：<span id="center-unit"></span>。</p>
 <p class="note">2019–2020 年非洲猪瘟属于极端事件，不计入。2021 年只有 4–12 月数据，2025 年只有 1–8 月。</p></div>
 <div class="panel"><p class="eyebrow">历次周期高低点</p><table>
 <tr><th>轮次</th><th>低点</th><th>高点月</th><th>高点 ÷ 当年成本</th></tr>
@@ -197,7 +206,7 @@ def build():
 <tr><td>2018–2021 非瘟</td><td>10.57（2018-05）</td><td>37.15（2020-08）</td><td>1.76</td></tr>
 <tr><td>2022–2023</td><td>12.76（2022-03）</td><td>26.64（2022-10）</td><td>约 1.71</td></tr>
 <tr><td>2023–</td><td>14.35（2023-07）</td><td>20.35（2024-08）</td><td>约 1.37</td></tr></table>
-<p class="note">月均价，元/kg。高于成本 1.2 倍的月份：第三轮 16 个月，近两轮只有 5–6 个月。</p></div></div></section>"""
+<p class="note">月均价，元/kg，当年价。高于成本 1.2 倍的月份：第三轮 16 个月，近两轮只有 5–6 个月。</p></div></div></section>"""
     calc = f"""<section id="calc-tab"><p class="eyebrow">估值计算器</p><h1>用成本差估一家猪企值多少钱</h1>
 <p class="lead">行业参数本站给出默认值；公司参数需要你自己从年报里算，每一项点“怎么算”可以看到文字报告里的方法和依据。默认填的是示例：某头部猪企。</p>
 <div class="calc-wrap"><form id="calc" class="panel" onsubmit="return false">
@@ -205,15 +214,18 @@ def build():
 <div class="btns"><span class="note">长期猪价路径：</span><button type="button" data-path="slow">慢</button><button type="button" data-path="base">基准</button><button type="button" data-path="fast">快</button></div>
 {form}</form><div class="panel" id="out"></div></div>
 <p class="note">算法：每公斤赚的钱 m =（长期猪价 − 卖价折价 − 公司成本），锚点之间按直线连接；每年利润 = m × 年出栏公斤数，扣 g × 净资产作再投入，按要求回报折现 80 年再加永续值；再加低谷和高位两段，扣少数股东，除以总股本。与文字报告里的 Python 版本是同一算法。</p></section>"""
+    sell = """<section id="sell"><p class="eyebrow">卖点预估</p><h1>什么时候卖：敬请期待</h1>
+<p class="lead">本站目前只回答“什么价格买入划算”。周期高点怎么判断、分几档卖，是下一阶段的研究，完成后会放在这里，并同步更新文字报告。</p>
+<div class="panel"><p>敬请期待。</p></div></section>"""
     theory = f"""<section id="theory"><p class="eyebrow">理论与结论</p><h1>七条结论，每一条都能点开核对</h1>
 <p class="lead">理论：出自哪本书、哪篇论文。数据：原始出处。推理：依赖什么假设、怎么想的、可能错在哪。</p>
 <div class="grid3">{''.join(cards)}</div>
-<div class="panel note-box"><p class="eyebrow">只谈买点</p><p>这套方法回答的是“什么价格买入划算”。猪价高点时股价往往也在高位，如果在周期高点卖出，收益可能不错，但卖出需要另一套方法，这里不展开。</p></div></section>"""
+<div class="panel note-box"><p class="eyebrow">只谈买点</p><p>这套方法回答的是“什么价格买入划算”。猪价高点时股价往往也在高位，如果在周期高点卖出，收益可能不错，但卖出需要另一套方法，见“<a href=\"#sell\">卖点预估</a>”（研究中）。</p></div></section>"""
     allsrc = "".join(f'<li><span class="t">理论</span>{a(v)}</li>' for v in T.values()) + "".join(f'<li><span class="t">数据</span>{a(v)}</li>' for v in D.values())
     sources = f"""<section id="sources"><p class="eyebrow">数据与来源</p><h1>全部出处，可下载、可复算</h1>
 <p class="lead">本站 CSV 的每一行都带官方原表链接。每日更新脚本只拉取公开数据、重算图表，不改结论文字。</p>
 <div class="panel"><ul class="src">{allsrc}</ul></div></section>"""
-    (DOCS / "index.html").write_text(shell("猪周期估值台", dash + center + calc + theory + sources, spa=True), encoding="utf-8")
+    (DOCS / "index.html").write_text(shell("猪周期估值台", dash + center + calc + sell + theory + sources, spa=True), encoding="utf-8")
 
 
 if __name__ == "__main__":

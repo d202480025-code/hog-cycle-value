@@ -11,6 +11,8 @@ EXAMPLE = dict(
     anchors={2028: 13.6, 2031: 13.2, 2040: 12.7, 2050: 12.2},  # 长期猪价路径
     trough=0.5, loss=-1.0, peak=1.5,  # 低谷年数、低谷每公斤盈亏、低谷后高位每公斤多赚
     r=10.0, g=1.0,                 # 要求年回报、长期增长（%）
+    pi=0.0,                        # 长期通胀（%）：猪价和成本都按 2026 年不变价填，这里统一乘上通胀
+    debt=0.0,                      # 要另外偿还的有息负债（亿元），全部由股东承担
 )
 
 
@@ -27,6 +29,8 @@ def interp(anc, y):
 def value(p, r=None, N=80):
     r = (p["r"] if r is None else r) / 100
     g = p["g"] / 100
+    pi = p.get("pi", 0) / 100
+    inf = lambda t: (1 + pi) ** t
     kg = p["H"] * 1e4 * p["W"]
     book, sh = p["book"] * 1e8, p["shares"] * 1e8
     m = lambda y: interp(p["anchors"], y) - p["disc"] - p["cost"]
@@ -34,14 +38,15 @@ def value(p, r=None, N=80):
     while el < p["trough"] - 1e-9:
         du = min(1, p["trough"] - el)
         el += du
-        v += kg * p["loss"] * du / (1 + r) ** el
+        v += kg * p["loss"] * du * inf(el) / (1 + r) ** el
     c = 0.0
     for t in range(1, N + 1):
         c = kg * m(2026 + p["trough"] + t) - g * book
-        v += c * (1 + g) ** (t - 1) / (1 + r) ** (p["trough"] + t)
-    v += c * (1 + g) / (r - g) / (1 + r) ** (p["trough"] + N)
-    v += kg * p["peak"] / (1 + r) ** (p["trough"] + 1)
-    return v * (1 - p["minority"] / 100) / sh
+        v += c * (1 + g) ** (t - 1) * inf(p["trough"] + t) / (1 + r) ** (p["trough"] + t)
+    G = (1 + g) * (1 + pi) - 1
+    v += c * (1 + g) ** (N - 1) * inf(p["trough"] + N) * (1 + G) / (r - G) / (1 + r) ** (p["trough"] + N)
+    v += kg * p["peak"] * inf(p["trough"] + 1) / (1 + r) ** (p["trough"] + 1)
+    return v * (1 - p["minority"] / 100) / sh - p.get("debt", 0) * 1e8 / sh
 
 
 def implied_return(p):
