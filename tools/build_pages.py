@@ -144,7 +144,7 @@ def shell(title, body, prefix="", spa=False):
 <title>{html.escape(title)}</title><link rel="stylesheet" href="{prefix}style.css"></head><body>
 <header><div class="bar"><a class="brand" href="{prefix}index.html"><span class="logo">◐</span><span><b>猪周期估值台</b><small>开源研究 · 成本差估值法</small></span></a><nav>{nav}</nav></div></header>
 <main>{body}</main>
-<footer>研究记录，不构成投资建议。作者持股情况：【持股声明待补】。配套文字报告：{a(("REPORT.md", REPORT))}。数据每日自动更新，最近一次：<span id="updated">—</span>。</footer>{js}</body></html>"""
+<footer>研究记录，不构成投资建议。<b>持股声明</b>：截至 2026 年 12 月 7 日，作者持有文中示例公司（某头部猪企）的股票。本研究可能存在利益冲突，请读者独立判断。配套文字报告：{a(("REPORT.md", REPORT))}。数据每日自动更新，最近一次：<span id="updated">—</span>。</footer>{js}</body></html>"""
 
 
 def build():
