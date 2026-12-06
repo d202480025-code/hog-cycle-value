@@ -19,9 +19,15 @@ function lineChart(el, series, opt = {}) {
   const pts = series.flatMap(s => s.data.filter(d => d[1] != null));
   if (!pts.length) return;
   const xs = pts.map(d => d[0]), ys = pts.map(d => d[1]).concat(opt.hlines ? opt.hlines.map(h => h.y) : []);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const x0 = opt.x0 ?? Math.min(...xs), x1 = Math.max(...xs);
   let y0 = opt.ymin ?? Math.floor(Math.min(...ys) * 0.95), y1 = opt.ymax ?? Math.ceil(Math.max(...ys) * 1.03);
-  const sx = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R);
+  const xb = opt.xbreak;  // {at: 年份, frac: 该年份之前占的宽度比例}
+  const sx = x => {
+    const PW = W - L - R;
+    if (!xb || xb.at <= x0 || xb.at >= x1) return L + (x - x0) / (x1 - x0 || 1) * PW;
+    return x <= xb.at ? L + (x - x0) / (xb.at - x0) * PW * xb.frac
+                      : L + PW * xb.frac + (x - xb.at) / (x1 - xb.at) * PW * (1 - xb.frac);
+  };
   const sy = y => T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - B);
   let g = "";
   const ticks = 5;
@@ -30,8 +36,13 @@ function lineChart(el, series, opt = {}) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="grid"/><text x="${L - 8}" y="${y + 4}" class="ax" text-anchor="end">${fmt(v, opt.yd ?? 0)}</text>`;
   }
   const yStep = Math.max(1, Math.round((x1 - x0) / 8));
-  for (let yr = Math.ceil(x0); yr <= x1; yr += yStep)
+  for (let yr = Math.ceil(x0); yr <= x1; yr += (xb && yr < xb.at ? (xb.step || 2) : xb ? 1 : yStep)) {
     g += `<text x="${sx(yr)}" y="${H - 8}" class="ax" text-anchor="middle">${yr}</text>`;
+    if (xb && yr >= xb.at) g += `<line x1="${sx(yr)}" x2="${sx(yr)}" y1="${T}" y2="${H - B}" class="grid" opacity=".5"/>`;
+  }
+  if (xb) g += `<line x1="${sx(xb.at)}" x2="${sx(xb.at)}" y1="${T}" y2="${H - B}" stroke="currentColor" opacity=".35" stroke-dasharray="1 3"/><text x="${sx(xb.at) - 4}" y="${H - B - 6}" class="ax" text-anchor="end">← 横轴压缩</text>`;
+  (opt.vmarks || []).forEach(v => { g += `<line x1="${sx(v.x)}" x2="${sx(v.x)}" y1="${T}" y2="${H - B}" class="hl"/><text x="${sx(v.x) + 4}" y="${T + 12}" class="ax">${v.label}</text>`; });
+  (opt.points || []).forEach(p => { g += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="2.6" fill="currentColor"/><text x="${sx(p[0])}" y="${sy(p[1]) - 7}" class="ax" text-anchor="middle">${p[2]}</text>`; });
   (opt.bands || []).forEach(b => {
     const bx0 = sx(Math.max(b.x0, x0)), bx1 = sx(Math.min(b.x1, x1));
     if (bx1 <= bx0) return;
@@ -104,20 +115,30 @@ const ym = k => +k.slice(0, 4) + (+k.slice(5, 7) - 0.5) / 12;
   const sw = D.sows.map(([m, v]) => [ym(m), v]);
   lineChart($("#chart-sows"), [
     { name: "能繁母猪存栏（万头；2021 年前为年末/季末数）", color: "#1f2328", w: 2, data: sw },
-  ], { bands, ymin: 2800, ymax: 5400, h: 340 });
+  ], { bands, ymin: 2800, ymax: 5400, h: 380, xbreak: { at: 2021, frac: 0.28, step: 2 },
+       points: D.sows.filter(([m]) => m >= "2021-06" && /-(03|06|09|12)$/.test(m)).map(([m, v]) => [ym(m), v, Math.round(v)]) });
+  // 区间数值表
+  const fmt0 = x => Math.round(x).toLocaleString();
+  $("#sow-zones").innerHTML = (D.sow_regimes || []).map(g => {
+    const N = g.normal / 100, c = x => fmt0(x * N);
+    return `<tr><td>${g.from}${g.to ? " 至 " + g.to : " 起（现行）"}</td><td><b>${g.normal.toLocaleString()}</b></td>
+      <td>${c(g.green[0])}–${c(g.green[1])}<br><span class="note">${g.green[0]}%–${g.green[1]}%</span></td>
+      <td>${c(g.yellow[0])}–${c(g.green[0])}，${c(g.green[1])}–${c(g.yellow[1])}<br><span class="note">${g.yellow[0]}%–${g.green[0]}%，${g.green[1]}%–${g.yellow[1]}%</span></td>
+      <td>低于 ${c(g.yellow[0])} 或高于 ${c(g.yellow[1])}<br><span class="note">&lt;${g.yellow[0]}%，&gt;${g.yellow[1]}%</span></td></tr>`;
+  }).join("");
   const cur = (D.sow_regimes || []).slice(-1)[0];
   if (cur) $("#k-sows-t").textContent += ` · 正常保有量 ${cur.normal.toLocaleString()} 的 ${fmt(k.sows[1] / cur.normal * 100, 1)}%`;
   lineChart($("#chart-ratio"), [{ name: "猪粮比", color: "#5aa9ff", data: D.ratio.map(([m, v]) => [ym(m), v]) }],
-    { ymin: 3, yd: 1, hlines: [{ y: 5, label: "一级预警 5:1" }, { y: 7, label: "盈亏平衡约 7:1（2021 年预案）" }] });
+    { ymin: 3, yd: 1, vmarks: D.ratio_switch ? [{ x: ym(D.ratio_switch), label: "此前为集贸口径，此后为发改委口径" }] : [], hlines: [{ y: 5, label: "一级预警 5:1" }, { y: 7, label: "盈亏平衡约 7:1（2021 年预案）" }] });
 
 }).catch(() => { $("#updated").textContent = "数据加载失败（本地打开请用浏览器直接打开 docs/index.html 所在的网址）"; });
 
 /* ---------- 估值计算器 ---------- */
 const PRESETS = {
-  example: { H: 8190, W: 126.18, cost: 10.95, disc: 0, book: 765, minority: 3, shares: 56.998, price: 43,
-    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 0, debt: 0, cash: "" },
+  example: { H: 8190, W: 126.18, cost: 11.11, disc: 0, book: 765, minority: 3, shares: 56.998, price: 43,
+    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 2, debt: 0, cash: "" },
   blank: { H: "", W: 120, cost: "", disc: 0, book: "", minority: 0, shares: "", price: "",
-    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 0, debt: 0, cash: "" },
+    a2028: 13.6, a2031: 13.2, a2040: 12.7, a2050: 12.2, trough: 0.5, loss: -1.0, peak: 1.5, r: 10, g: 1, pi: 2, debt: 0, cash: "" },
 };
 const PATHS = { base: [13.6, 13.2, 12.7, 12.2], slow: [13.7, 13.5, 13.1, 12.8], fast: [13.6, 13.0, 12.3, 11.8] };
 

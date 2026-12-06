@@ -12,8 +12,17 @@
 <a href="https://fgs.moa.gov.cn/flfg/202109/t20210923_6377327.htm" target=_blank rel=noopener>2021 年 9 月</a> 定 4,100 万头，绿区 95%–105%，黄区 90%–110%；
 <a href="https://xmsyj.moa.gov.cn/gzdt/202402/t20240229_6449331.htm" target=_blank rel=noopener>2024 年 2 月</a> 改为 3,900 万头，绿区 92%–105%，黄区 85%–110%；
 <a href="https://www.agri.cn/zx/hxgg/202605/t20260514_8836581.htm" target=_blank rel=noopener>2026 年 5 月</a> 改为 3,750 万头，绿区 92%–103%，黄区 88%–106%。
-2021 年 9 月以前没有调控方案，不画区间。2021 年以前只有年末、季末数，来自统计年鉴和国家统计局（每点出处见 <a href="data/sows_before_2021.csv">CSV</a>）。</p></div>
-<div class="panel" style="margin-top:16px"><p class="eyebrow">猪粮比 · 低于 5:1 触发收储</p><div id="chart-ratio" class="chart"></div></div>
+2021 年 9 月以前没有调控方案，不画区间。2021 年以前只有年末、季末数，来自统计年鉴和国家统计局（每点出处见 <a href="data/sows_before_2021.csv">CSV</a>），横轴压缩；2021 年以后是月度数，横轴放大，季末点标了数值。</p>
+<p class="eyebrow" style="margin-top:14px">三版方案的区间（万头）</p>
+<table><tr><th>适用时间</th><th>正常保有量</th><th>绿区</th><th>黄区</th><th>红区</th></tr><tbody id="sow-zones"></tbody></table>
+<p class="eyebrow" style="margin-top:14px">各区间的调控手段（三版大体相同，以现行 2026 年版为准）</p>
+<table><tr><th>区间</th><th>母猪偏少时</th><th>母猪偏多时</th></tr>
+<tr><td>绿区<br><span class="note">正常波动</span></td><td colspan="2">以市场调节为主，原则上不启动调控；常态化监测，定期发布信息。</td></tr>
+<tr><td>黄区<br><span class="note">大幅波动</span></td><td>加密发布预警、引导预期；农业农村部引导大型养殖企业合理增产，地方督促产能调控场减缓淘汰母猪、增加补栏；向降幅较大的省份发预警函。</td><td>加密发布预警、引导调减；大型企业作出产能调减承诺并接受窗口指导（2026 年版新增），调控场延迟补栏、加快淘汰低产母猪；向增幅较大的省份发预警函。</td></tr>
+<tr><td>红区<br><span class="note">过度波动</span></td><td>向调控不力的省份发预警函，督促采取补贴、信贷、贴息等政策，尽快恢复存栏。</td><td>向调控不力的省份发预警函，全面强化调减：加大低产母猪淘汰，暂缓补栏和新建、扩建猪场。</td></tr></table>
+<p class="note">原文见上面三个链接的第三部分（2026 年版为第二部分）。2021 年版的黄、红区措施由省市县政府督促，2024 年起改为各级农业农村部门。</p></div>
+<div class="panel" style="margin-top:16px"><p class="eyebrow">猪粮比 · 低于 5:1 触发收储</p><div id="chart-ratio" class="chart"></div>
+<p class="note">2016 年 1 月至 2021 年 3 月为农业农村部集贸市场口径（活猪价 ÷ 玉米价，经 <a href="https://maxquantlab.github.io/HogCycleResearch/" target=_blank rel=noopener>MaxQuant 研究台</a>整理）；2021 年 4 月起为发改委口径（生猪出场价 ÷ 玉米批发价），两个口径数值相近但不完全相同。2016 年以前的月度数据还在补。预警线按现行预案。</p></div>
 <div class="panel" style="margin-top:16px"><p class="eyebrow">怎么读</p><ol class="steps">
 <li>能繁母猪减少，约 10 个月后肥猪供给才减少。所以母猪降了、猪价还在跌，并不矛盾。</li>
 <li>猪粮比低于 5:1 时，国家会启动收储，这相当于给低谷价格托个底。它影响低谷有多深，不影响长期平均。</li>

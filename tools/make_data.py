@@ -51,9 +51,9 @@ def build():
         v = num(r["ratio_ndrc"]) or num(r["ratio_market"])
         if v is not None:
             ratio[r["month"]] = v
-    last_ratio = max(ratio) if ratio else ""
+    first_ratio = min(ratio) if ratio else ""
     for k, (v, _, _) in mq_series(mq, "ratio_mara").items():
-        if k > last_ratio:
+        if k not in ratio:      # 2021-04 以前和本项目序列之后的月份，用农业农村部集贸口径补
             ratio[k] = v
 
     # 仔猪：官方集贸月均（data/monthly_piglet_price.csv）为主，MaxQuant 只补之后的新月份；周价只用于看板最新值
@@ -112,6 +112,7 @@ def build():
         "ratio": sorted([k, v] for k, v in ratio.items()),
         "annual": annual,
         "piglet": sorted([k, v] for k, v in piglet_m.items()),
+        "ratio_switch": first_ratio,
         "cpi_index": {str(y): round(v, 4) for y, v in idx.items()},
         "cpi_base_year": base_year,
         # 能繁母猪正常保有量与绿/黄区间（农业农村部生猪产能调控方案，三版）
