@@ -52,6 +52,10 @@ def build():
         if v is not None:
             ratio[r["month"]] = v
     first_ratio = min(ratio) if ratio else ""
+    # 2004–2021：农业农村部月报原文（集贸口径），见 data/hog_grain_ratio_2005-2021.csv；和研究台观测冲突的 5 个月已删，由研究台补
+    for r in read("hog_grain_ratio_2005-2021.csv"):
+        if r["month"] not in ratio and num(r["ratio_market"]) is not None:
+            ratio[r["month"]] = num(r["ratio_market"])
     for k, (v, _, _) in mq_series(mq, "ratio_mara").items():
         if k not in ratio:      # 2021-04 以前和本项目序列之后的月份，用农业农村部集贸口径补
             ratio[k] = v

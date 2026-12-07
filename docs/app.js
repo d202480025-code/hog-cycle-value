@@ -55,8 +55,11 @@ function lineChart(el, series, opt = {}) {
   });
   series.forEach(s => {
     let d = "", pen = false;
+    let px = null;
     s.data.forEach(([x, y], i) => {
       if (y == null) { pen = false; return; }
+      if (opt.gap && px != null && x - px > opt.gap) pen = false;   // 缺数据的月份断开
+      px = x;
       if (s.step && pen) d += `H${sx(x)}`;
       d += `${pen ? "L" : "M"}${sx(x)},${sy(y)}`; pen = true;
       if (s.step) d += `H${sx(x + 1)}`;
@@ -115,8 +118,8 @@ const ym = k => +k.slice(0, 4) + (+k.slice(5, 7) - 0.5) / 12;
   const sw = D.sows.map(([m, v]) => [ym(m), v]);
   lineChart($("#chart-sows"), [
     { name: "能繁母猪存栏（万头；2021 年前为年末/季末数）", color: "#1f2328", w: 2, data: sw },
-  ], { bands, ymin: 2800, ymax: 5400, h: 380, xbreak: { at: 2021, frac: 0.28, step: 2 },
-       points: D.sows.filter(([m]) => m >= "2021-06" && /-(03|06|09|12)$/.test(m)).map(([m, v]) => [ym(m), v, Math.round(v)]) });
+  ], { bands, ymin: 2800, ymax: 5400, h: 400, xbreak: { at: 2021, frac: 0.40, step: 1 },
+       points: D.sows.filter(([m]) => m < "2021-01" || (m >= "2021-06" && /-(03|06|09|12)$/.test(m))).map(([m, v]) => [ym(m), v, Math.round(v)]) });
   // 区间数值表
   const fmt0 = x => Math.round(x).toLocaleString();
   $("#sow-zones").innerHTML = (D.sow_regimes || []).map(g => {
@@ -129,7 +132,7 @@ const ym = k => +k.slice(0, 4) + (+k.slice(5, 7) - 0.5) / 12;
   const cur = (D.sow_regimes || []).slice(-1)[0];
   if (cur) $("#k-sows-t").textContent += ` · 正常保有量 ${cur.normal.toLocaleString()} 的 ${fmt(k.sows[1] / cur.normal * 100, 1)}%`;
   lineChart($("#chart-ratio"), [{ name: "猪粮比", color: "#5aa9ff", data: D.ratio.map(([m, v]) => [ym(m), v]) }],
-    { ymin: 3, yd: 1, vmarks: D.ratio_switch ? [{ x: ym(D.ratio_switch), label: "此前为集贸口径，此后为发改委口径" }] : [], hlines: [{ y: 5, label: "一级预警 5:1" }, { y: 7, label: "盈亏平衡约 7:1（2021 年预案）" }] });
+    { ymin: 3, yd: 1, gap: 0.2, h: 340, vmarks: D.ratio_switch ? [{ x: ym(D.ratio_switch), label: "← 集贸口径 | 发改委口径 →" }] : [], hlines: [{ y: 5, label: "一级预警 5:1" }, { y: 7, label: "盈亏平衡约 7:1（2021 年预案）" }] });
 
 }).catch(() => { $("#updated").textContent = "数据加载失败（本地打开请用浏览器直接打开 docs/index.html 所在的网址）"; });
 

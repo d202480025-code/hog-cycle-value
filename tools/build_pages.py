@@ -194,7 +194,7 @@ def build():
 <tr><td>红区<br><span class="note">过度波动</span></td><td>向调控不力的省份发预警函，督促采取补贴、信贷、贴息等政策，尽快恢复存栏。</td><td>向调控不力的省份发预警函，全面强化调减：加大低产母猪淘汰，暂缓补栏和新建、扩建猪场。</td></tr></table>
 <p class="note">原文见上面三个链接的第三部分（2026 年版为第二部分）。2021 年版的黄、红区措施由省市县政府督促，2024 年起改为各级农业农村部门。</p></div>
 <div class="panel" style="margin-top:16px"><p class="eyebrow">猪粮比 · 低于 5:1 触发收储</p><div id="chart-ratio" class="chart"></div>
-<p class="note">2016 年 1 月至 2021 年 3 月为农业农村部集贸市场口径（活猪价 ÷ 玉米价，经 <a href="https://maxquantlab.github.io/HogCycleResearch/" target=_blank rel=noopener>MaxQuant 研究台</a>整理）；2021 年 4 月起为发改委口径（生猪出场价 ÷ 玉米批发价），两个口径数值相近但不完全相同。2016 年以前的月度数据还在补。预警线按现行预案。</p></div>
+<p class="note">2004 年底至 2021 年 3 月取自农业农村部每月《全国畜产品和饲料价格情况》和《农产品供需形势分析月报》原文（集贸口径：活猪价 ÷ 玉米价）；个别月份由次月报告里的“比上月升降几个点”回算，或用当月周报的活猪价 ÷ 玉米价，每行的算法和原文链接见 <a href="data/hog_grain_ratio_2005-2021.csv">CSV</a>。原文缺的月份和与另一份整理对不上的 5 个月，用 <a href="https://maxquantlab.github.io/HogCycleResearch/" target=_blank rel=noopener>MaxQuant 研究台</a>整理的同口径数补；2008 年 4 月至 2009 年 10 月等约 30 个月两边都没有，图上断开。2021 年 4 月起为发改委口径（生猪出场价 ÷ 玉米批发价），两个口径数值相近但不完全相同。预警线按现行预案；早年月报用的盈亏平衡点不同（如 2006 年月报写 5.5:1）。</p></div>
 <div class="panel" style="margin-top:16px"><p class="eyebrow">怎么读</p><ol class="steps">
 <li>能繁母猪减少，约 10 个月后肥猪供给才减少。所以母猪降了、猪价还在跌，并不矛盾。</li>
 <li>猪粮比低于 5:1 时，国家会启动收储，这相当于给低谷价格托个底。它影响低谷有多深，不影响长期平均。</li>
