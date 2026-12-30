@@ -7,6 +7,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 REPO = "https://github.com/d202480025-code/hog-cycle-value"   # 仓库建好后改成实际地址
 REPORT = REPO + "/blob/main/REPORT.md"
+LATEST = REPO + "/tree/main/video-series"
+DIFF = REPO + "/blob/main/video-series/README.md#%E5%92%8C%E4%BB%93%E5%BA%93%E9%87%8C%E6%97%A9%E5%85%88%E9%82%A3%E4%BB%BD%E6%9C%89%E4%BB%80%E4%B9%88%E4%B8%8D%E5%90%8C"
+# 早期版本的提示。写在这里，重新生成网页时不会丢；每日更新只动 docs/data*，不碰网页。
+OLD = f"""<div class="old"><b>这是 2026 年 12 月 7 日的早期版本。</b>后来重新算过，结论有变化，最新的看<a href="{LATEST}" target=_blank rel=noopener>这里 ↗</a>，差在哪里看<a href="{DIFF}" target=_blank rel=noopener>这一节 ↗</a>。数据图表每天还在更新。</div>"""
 
 T = {
  "marshall": ("马歇尔《经济学原理》(1890)：长期正常价格", "https://www.econlib.org/library/Marshall/marP.html"),
@@ -144,7 +148,7 @@ def shell(title, body, prefix="", spa=False):
     return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><link rel="stylesheet" href="{prefix}style.css"></head><body>
 <header><div class="bar"><a class="brand" href="{prefix}index.html"><span class="logo">◐</span><span><b>猪周期估值台</b><small>开源研究 · 成本差估值法</small></span></a><nav>{nav}</nav></div></header>
-<main>{body}</main>
+<main>{OLD}{body}</main>
 <footer>研究记录，不构成投资建议。<b>持股声明</b>：截至 2026 年 12 月 7 日，作者持有文中示例公司（某头部猪企）的股票。本研究可能存在利益冲突，请读者独立判断。配套文字报告：{a(("REPORT.md", REPORT))}。数据每日自动更新，最近一次：<span id="updated">—</span>。</footer>{js}</body></html>"""
 
 
@@ -218,6 +222,7 @@ def build():
 <p class="note">月均价，元/kg，当年价。高于成本 1.2 倍的月份：第三轮 16 个月，近两轮只有 5–6 个月。</p></div></div></section>"""
     calc = f"""<section id="calc-tab"><p class="eyebrow">估值计算器</p><h1>用成本差估一家猪企值多少钱</h1>
 <p class="lead">行业参数本站给出默认值；公司参数需要你自己从年报里算，每一项点“怎么算”可以看到文字报告里的方法和依据。默认填的是示例：某头部猪企。</p>
+<div class="old"><b>计算器里默认填的，是 2026 年 12 月 7 日的假设。</b>其中卖价折价填的是 0。最新那份按每公斤 0.6 元算，单把这一项改成 0.6，示例的每股价值就从 41.8 元降到约 27 元。<a href="{LATEST}" target=_blank rel=noopener>最新的看这里 ↗</a></div>
 <div class="calc-wrap"><form id="calc" class="panel" onsubmit="return false">
 <div class="btns"><button type="button" data-preset="example">示例：某头部猪企</button><button type="button" data-preset="blank">清空公司参数</button></div>
 <div class="btns"><span class="note">长期猪价路径：</span><button type="button" data-path="slow">慢</button><button type="button" data-path="base">基准</button><button type="button" data-path="fast">快</button></div>
