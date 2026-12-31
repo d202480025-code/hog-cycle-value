@@ -2,7 +2,7 @@
 
 > **最新的资料在这里：[猪周期第一期](video-series/第一期/)**（2026 年 12 月 31 日）：完整报告、7 张数据表、3 个能自己跑的算法。
 >
-> 视频：[B站](https://www.bilibili.com/video/BV1jv2xzMERL) ｜ [抖音](https://www.douyin.com/video/7725381941628914995)
+> 视频：[B站](https://www.bilibili.com/video/BV1jv2xzMERL) ｜ [抖音](https://www.douyin.com/video/7725400252731247891)
 >
 > 网站已更新到第一期，实际数据每天更新。[文字报告](REPORT.md)和[旧站存档](docs/v20261207/)保留 12 月 7 日的早期结论，[查看变化](video-series/README.md#和仓库里早先那份有什么不同)。
 
