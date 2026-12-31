@@ -2,13 +2,28 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>猪周期与牧原：供需怎样决定猪价，企业能撑多久，什么时候该卖</title>
-<style>
+<script src="../theme.js"></script><style>
+#theme{font:inherit;color:inherit;background:none;border:0;cursor:pointer;margin-left:auto}
+[data-theme=dark]{background:#121d20;color-scheme:dark}
+[data-theme=dark] body{color:#e2eae9}
+[data-theme=dark] :is(a,summary){color:#7be2cf}
+[data-theme=dark] :is(details,pre,blockquote,tr:nth-child(even)){background:#1b2a2e}
+[data-theme=dark] th{background:#294047}
+[data-theme=dark] :is(th,td,h2,hr){border-color:#456067}
+@media(max-width:600px){
+nav{font-size:14px;gap:.6rem!important;align-items:center}
+body{padding:.8rem!important}
+main .scroll:first-of-type :is(th,td):first-child{min-width:1.3em;width:1.3em;padding:.4rem .2rem;text-align:center}
+main .scroll:first-of-type :is(th,td):nth-child(2){min-width:8em}
+main .scroll:first-of-type :is(th,td):nth-child(3){min-width:6em}
+main .scroll:first-of-type :is(th,td){padding:.4rem;font-size:14px}
+}
 body{margin:auto;max-width:56rem;padding:1rem;color:#1d3237;font:17px/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
 a,summary{color:#096966;text-underline-offset:.2em;cursor:pointer}
 nav{display:flex;gap:1rem;flex-wrap:wrap}
 details,pre,blockquote{background:#f2f7f6;padding:.8rem 1rem;margin:1rem 0}
 details a{display:block}.h3{margin-left:1.3rem;font-size:.92em}
-h1,h2,h3{line-height:1.4;scroll-margin-top:1rem}h1{font-size:clamp(1.55rem,4vw,2.2rem)}
+h1,h2,h3{text-wrap:balance;line-height:1.4;scroll-margin-top:1rem}h1{font-size:clamp(1.55rem,4vw,2.2rem)}
 h2{margin-top:2em;border-bottom:2px solid #aacbc4;padding-bottom:.4em}
 img{display:block;max-width:100%;margin:auto;height:auto}
 .scroll,pre{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88em}
@@ -16,7 +31,7 @@ th,td{padding:.45rem .65rem;border:1px solid #ccdcd9;min-width:4em;vertical-alig
 th{background:#dfefeb}tr:nth-child(even){background:#f6f9f8}
 pre{font-size:.9em}hr{border:0;border-top:1px solid #ccdcd9}
 </style></head><body>
-<nav><a href="../index.html">首页</a><a href="https://github.com/d202480025-code/hog-cycle-value/blob/main/video-series/%E7%AC%AC%E4%B8%80%E6%9C%9F/%E6%8A%A5%E5%91%8A/%E5%AE%8C%E6%95%B4%E6%8A%A5%E5%91%8A_%E6%89%8B%E6%9C%BA%E7%89%88.pdf">手机版 PDF</a> <a href="https://github.com/d202480025-code/hog-cycle-value/blob/main/video-series/%E7%AC%AC%E4%B8%80%E6%9C%9F/%E6%8A%A5%E5%91%8A/%E5%AE%8C%E6%95%B4%E6%8A%A5%E5%91%8A_%E7%94%B5%E8%84%91%E7%89%88.pdf">电脑版 PDF</a></nav>
+<nav><a href="../index.html">首页</a><a href="https://github.com/d202480025-code/hog-cycle-value/blob/main/video-series/%E7%AC%AC%E4%B8%80%E6%9C%9F/%E6%8A%A5%E5%91%8A/%E5%AE%8C%E6%95%B4%E6%8A%A5%E5%91%8A_%E6%89%8B%E6%9C%BA%E7%89%88.pdf">手机版 PDF</a> <a href="https://github.com/d202480025-code/hog-cycle-value/blob/main/video-series/%E7%AC%AC%E4%B8%80%E6%9C%9F/%E6%8A%A5%E5%91%8A/%E5%AE%8C%E6%95%B4%E6%8A%A5%E5%91%8A_%E7%94%B5%E8%84%91%E7%89%88.pdf">电脑版 PDF</a><button id="theme">配色</button></nav>
 <details id="contents"><summary>目录</summary><a class="h1" href="#section-1">猪周期与牧原：供需怎样决定猪价，企业能撑多久，什么时候该卖</a><a class="h2" href="#section-2">一页结论</a><a class="h2" href="#section-3">读之前先看</a><a class="h3" href="#section-4">自己定的假设</a><a class="h2" href="#section-5">1. 猪价由什么决定：供需函数</a><a class="h3" href="#section-6">1.1 三个式子</a><a class="h3" href="#section-7">1.2 怎样解出一个月的猪价</a><a class="h3" href="#section-8">1.3 可能错在哪</a><a class="h2" href="#section-9">2. 中枢为什么一年比一年低</a><a class="h3" href="#section-10">2.1 中枢是怎么定义的</a><a class="h3" href="#section-11">2.2 每年多少</a><a class="h3" href="#section-12">2.3 下降拆成哪几块</a><a class="h3" href="#section-13">2.4 “现在 15、明年 14.5”要什么条件</a><a class="h3" href="#section-14">2.5 13 元合不合理</a><a class="h3" href="#section-15">2.6 可能错在哪</a><a class="h2" href="#section-16">3. 12 月猪价，我们自己估多少</a><a class="h2" href="#section-17">4. 能繁母猪是不是已经低于 3,500 万头</a><a class="h2" href="#section-18">5. 2027 年逐月走势</a><a class="h3" href="#section-19">5.1 和期货差在哪</a><a class="h3" href="#section-20">5.2 这个模型目前有多准</a><a class="h3" href="#section-21">5.3 可能错在哪</a><a class="h2" href="#section-22">6. 每头母猪能出多少猪</a><a class="h2" href="#section-23">7. 猪价下跌，供给和需求各占多少</a><a class="h3" href="#section-24">在家吃少了，不等于全国吃少了</a><a class="h2" href="#section-25">8. 猪企能撑多久</a><a class="h3" href="#section-26">8.1 怎么算的</a><a class="h3" href="#section-27">8.2 各家什么时候用完</a><a class="h3" href="#section-28">8.3 牧原：关口在 2027 年 8 月</a><a class="h3" href="#section-29">8.4 减产反过来能抬多少猪价</a><a class="h3" href="#section-30">8.5 可能错在哪</a><a class="h2" href="#section-31">9. 谁先扩产，谁先减产</a><a class="h2" href="#section-32">10. 牧原的优势能不能继续扩大</a><a class="h3" href="#section-33">10.1 轮回二元：有数的部分</a><a class="h3" href="#section-34">10.2 把差的场拉向好的场</a><a class="h3" href="#section-35">10.3 领先在变窄</a><a class="h2" href="#section-36">11. 牧原 2026 年报前瞻</a><a class="h2" href="#section-37">12. 牧原什么时候该卖</a><a class="h3" href="#section-38">12.1 历史上股价和猪价谁先到顶</a><a class="h3" href="#section-39">12.2 四个信号，历史上中了几次</a><a class="h3" href="#section-40">12.3 照着做，结果怎样</a><a class="h3" href="#section-41">12.4 这一轮</a><a class="h3" href="#section-42">12.5 每股值多少钱</a><a class="h3" href="#section-43">12.6 可能错在哪</a><a class="h2" href="#section-44">13. 哪些结论弱，什么会推翻它，什么时候重算</a><a class="h3" href="#section-45">13.1 按证据从弱到强</a><a class="h3" href="#section-46">13.2 什么时候重算</a><a class="h2" href="#section-47">附录 A　供需模型全部参数</a><a class="h2" href="#section-48">附录 B　2027 年每个月为什么涨跌</a><a class="h2" href="#section-49">附录 C　偏松猪价下的十家公司</a><a class="h2" href="#section-50">附录 D　16 家公司扩产、减产的完整名次</a><a class="h2" href="#section-51">附录 E　2028 年以后的顺推</a><a class="h2" href="#section-52">附录 F　两份牧原现金账的差别</a><a class="h2" href="#section-53">附录 G　每股价值怎么算</a><a class="h2" href="#section-54">附录 H　来源</a></details>
 <main><h1 id="section-1">猪周期与牧原：供需怎样决定猪价，企业能撑多久，什么时候该卖</h1>
 <p>先胜后战的韭菜 · 2026 年 12 月 31 日</p>
