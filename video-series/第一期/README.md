@@ -1,6 +1,8 @@
 # 猪周期第一期｜猪价为什么总是暴涨暴跌
 
-![猪价为什么暴涨暴跌](封面.jpg)
+[![猪价为什么暴涨暴跌](封面.jpg)](https://www.bilibili.com/video/BV1jv2xzMERL)
+
+看视频：[B站](https://www.bilibili.com/video/BV1jv2xzMERL) ｜ [抖音](https://www.douyin.com/video/7725381941628914995)
 
 这一期用供需、成本和能繁母猪的数据，解释猪价为什么会一轮轮涨跌，并把 2027 年的几种情形算出来。
 
