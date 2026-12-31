@@ -106,7 +106,7 @@ put('history', `<p>历史只有四到五轮。下表统计牧原，命中指${no
 put('returns', `<h3>按利润信号操作，过去不如一直拿着</h3>
 <p>${note('回测起点')} 至 ${ref(tradingDay,'交易日')}，按信号卖出、下轮亏损再买回。</p>
 <div class="duo">${metric('一直持有',note('一直拿着'),'倍')}${metric('按信号操作',note('按信号'),'倍')}</div>
-<small>当年牧原高速扩产，今天的条件已经变了。</small>`);
+<small>牧原当年高速扩产，今天的条件已经变了。温氏、新希望、正邦按同样办法做，都比一直拿着好。</small>`);
 const values = rows('value');
 put('value', `<h3>牧原每股价值估算 <small>元/股</small></h3>`+
   table(['成本领先','估企业再扣债','长期续借'],values.slice(0,3).map(r=>{
@@ -162,12 +162,18 @@ function chart(id, list, xKey, lines, range, zones) {
       svg+=`<polygon points="${edge(points,range[0])} ${edge([...points].reverse(),range[1])}" fill="var(--teal)" opacity=".14"/>`;
     }
     const monthly = xKey==='月份';
-    const ticks = monthly ? (compact?4:6) : Math.max(1,Math.min(7, Math.floor((R-L)/55),Math.floor((endX-startX)/12)));
-    for(let i=0;i<=ticks;i++) {
-      const pos=startX+(endX-startX)*i/ticks;
-      const pt=points.reduce((a,b)=>Math.abs(index(a)-pos)<Math.abs(index(b)-pos)?a:b);
-      const label=monthly?Number(pt[xKey].slice(5))+'月':String(pt[xKey]).slice(0,4);
-      svg+=text(X(pt),B+22,label,'middle');
+    if (monthly) {
+      const ticks = compact?4:6;
+      for(let i=0;i<=ticks;i++) {
+        const pos=startX+(endX-startX)*i/ticks;
+        const pt=points.reduce((a,b)=>Math.abs(index(a)-pos)<Math.abs(index(b)-pos)?a:b);
+        svg+=text(X(pt),B+22,Number(pt[xKey].slice(5))+'月','middle');
+      }
+    } else {
+      // 年份标在当年 1 月的位置。
+      const first=Math.ceil(startX/12), final=Math.floor(endX/12);
+      const every=Math.max(1,Math.ceil((final-first+1)/Math.max(2,Math.min(10,Math.floor((R-L)/52)))));
+      for(let v=final;v>=first;v-=every) svg+=text(x(v*12),B+22,v,'middle');
     }
     const render = (r,l,tag='span')=>paths.has(r)?ref(r,l.key,l.dp,tag):fmt(r[l.key],l.dp);
     if (id==='center') {
@@ -251,7 +257,7 @@ function calculator() {
   const fields=[
     ['能繁','月底能繁母猪 · 万头','能生仔的母猪越少，以后可出栏的猪通常越少。',start?.能繁母猪_万头,2500,4500,0.5],
     ['出场价','全国出场均价 · 元/公斤','用它衡量出场价与供需模型相差多少。',start?.全国出场价_元每公斤,5,25,.001],
-    ['成本','行业成本 · 元/公斤','全行业养一公斤猪的成本，影响以后留多少母猪。',start?.行业成本_元每公斤,7,23,.0001],
+    ['成本','行业成本 · 元/公斤','全行业养一公斤猪的成本，影响以后留多少母猪，对 '+year+' 年猪价几乎没影响。',start?.行业成本_元每公斤,7,23,.0001],
     ['传导','传导系数','母猪减少百分之一，产肉量跟着少百分之几。',link?.值,0,1,.00000001]
   ];
   if (fields.some(f=>!finite(f[3]))) {put('controls',NA); el('reset').disabled=true;return;}

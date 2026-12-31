@@ -214,7 +214,9 @@ def main():
                         page.screenshot(path=OUT/'报告-390-dark.png')
         page.locator('#sow-toggle').click()
         fit(page)
-        assert DATA['sows'][0][0][:4] in page.locator('#sows').inner_text()
+        years = [int(x) for x in page.locator('#sows svg text').all_text_contents() if re.fullmatch(r'20\d\d', x)]
+        first = int(DATA['sows'][0][0][:4])
+        assert years and first <= min(years) <= first+4
         page.locator('#sow-toggle').click()
         numbers(page)
         calculator(page)
