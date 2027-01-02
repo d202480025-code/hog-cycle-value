@@ -18,7 +18,11 @@ function ref(row, field, digits, tag='span') {
 }
 const note = (name, dp) => ref(rows('notes').find(r=>r.name===name),'value',dp);
 const months = rows('monthly'), base = '基准（补一半）';
-const start = last(rows('inputs')), sow = last(rows('sows')), link = rows('coefficients').find(r=>r.代号==='b');
+// 起点是最后一个有猪价的月份。那个月缺别的项，就用它之前最近一个有数的月份。
+const inputRows = [...rows('inputs')].sort((a,b)=>a.月份<b.月份?-1:1);
+const start = last(inputRows.filter(r=>r.全国出场价_元每公斤));
+const latest = key => last(inputRows.filter(r=>r.月份<=start?.月份 && r[key]));
+const sow = last(rows('sows')), link = rows('coefficients').find(r=>r.代号==='b');
 const year = months[0]?.月份?.slice(0,4) || NA;
 const centers = rows('center').filter(r => [year, start?.月份?.slice(0,4)].includes(String(r.年份)));
 const recent = rows('sensitivity').find(r=>r.改哪个?.includes('近年）'));
@@ -32,6 +36,9 @@ const survey = r => {
 const farm = [...rows('farm')].sort((a,b)=>survey(a)-survey(b)).pop();
 const price = () => ref(start,'全国出场价_元每公斤',2);
 const sowCount = () => ref(sow,'能繁万头',1);
+// 能繁的年月跟着能繁那张表走，不一定和起点同月。
+const sowTitle = () => sow?.月份?.endsWith('-12') ? sow.月份.slice(0,4)+' 年底能繁母猪' : ref(sow,'月份')+' 月底能繁母猪';
+const sowMonth = () => sow?.月份===start?.月份 ? '' : ref(sow,'月份')+' ';
 const sowRange = () => ref(sow,'下限',0)+'–'+ref(sow,'上限',0);
 const band = r => ref(r,'下限',2)+'–'+ref(r,'上限',2);
 const chapter = (section, text) => `<a href="report/index.html#section-${section}">${text} ↗</a>`;
@@ -45,7 +52,7 @@ function headline(title, value, unit, detail, confidence, section) {
     <small>${detail}</small><span class="confidence">把握 · ${confidence}　↗</span></a>`;
 }
 put('summary',
-  headline((start?.月份?.slice(0,4) || NA)+' 年底能繁母猪',sowCount(),'万头','估计范围 '+sowRange()+' 万头','中',17)+
+  headline(sowTitle(),sowCount(),'万头','估计范围 '+sowRange()+' 万头','中',17)+
   headline(year+' 年出场均价 · 基准',avg(),'元/公斤','八成范围 '+note('全年八成范围')+' 元','低',18)+
   headline(year+' 年长期中枢',ref(last(centers),'中枢_当年价',2),'元/公斤','估计范围 '+band(last(centers))+' 元','方向高，水平中',9));
 const indicators = [
@@ -58,7 +65,7 @@ put('actual', `<div class="kpis">${indicators.map(([key,title,unit])=>{
 }).join('')}</div>
 <div class="strip"><b>报告最近一周</b><span>全国出场价 ${ref(farm,'全国出场价',2)} 元/公斤</span>
 <small>调查日 ${farm?.公布日期?.slice(0,4) || NA} 年 ${ref(farm,'调查日')} · 和集贸价口径不同</small></div>
-<div class="strip estimate"><b>我们估的</b><span>${ref(start,'月份')} 全国出场均价 ${price()} 元/公斤，月底能繁 ${sowCount()} 万头</span>
+<div class="strip estimate"><b>我们估的</b><span>${ref(start,'月份')} 全国出场均价 ${price()} 元/公斤，${sowMonth()}月底能繁 ${sowCount()} 万头</span>
 <small>${chapter(16,'猪价估法')}　${chapter(17,'母猪估法')}</small></div>`);
 put('explain', `<h3>肉多了，要降价才卖得完</h3>
 <p>先看栏里有多少猪，再看母猪能生多少仔，推算每个月能供多少肉。人均供肉多 ${note('供肉变化')}，猪价变化约为 ${note('人均供肉多1%时猪价变化')}%，跌幅大致在 ${note('需求范围')}。</p>
@@ -254,22 +261,27 @@ chart('monthly',months,'月份',[line(base,'基准'),line('差价全补回','全
   line('差价全不补','全不补','purple','2 3'),line('期货折全国出场价','折算期货','orange','9 3 2 3')],['区间下沿80%','区间上沿80%']);
 
 function calculator() {
+  const sowRow=latest('能繁母猪_万头'), costRow=latest('行业成本_元每公斤');
   const fields=[
-    ['能繁','月底能繁母猪 · 万头','能生仔的母猪越少，以后可出栏的猪通常越少。',start?.能繁母猪_万头,2500,4500,0.5],
+    ['能繁','月底能繁母猪 · 万头','能生仔的母猪越少，以后可出栏的猪通常越少。',sowRow?.能繁母猪_万头,2500,4500,0.5,sowRow],
     ['出场价','全国出场均价 · 元/公斤','用它衡量出场价与供需模型相差多少。',start?.全国出场价_元每公斤,5,25,.001],
-    ['成本','行业成本 · 元/公斤','全行业养一公斤猪的成本，影响以后留多少母猪，对 '+year+' 年猪价几乎没影响。',start?.行业成本_元每公斤,7,23,.0001],
+    ['成本','行业成本 · 元/公斤','全行业养一公斤猪的成本，影响以后留多少母猪，对 '+year+' 年猪价几乎没影响。',costRow?.行业成本_元每公斤,7,23,.0001,costRow],
     ['传导','传导系数','母猪减少百分之一，产肉量跟着少百分之几。',link?.值,0,1,.00000001]
   ];
   if (fields.some(f=>!finite(f[3]))) {put('controls',NA); el('reset').disabled=true;return;}
-  put('controls',`<h3>${ref(start,'月份')} 的起点</h3>`+fields.map(([id,title,hint,v,min,max,step],i)=>{
+  const borrowed=fields.map(f=>f[7] && f[7]!==start), touched=new Set();
+  put('controls',`<h3>${ref(start,'月份')} 的起点</h3>`+fields.map(([id,title,hint,v,min,max,step,row],i)=>{
+    const late=borrowed[i]?`这个月还没公布，先用 ${ref(row,'月份')} 月的数。`:'';
     const attributes=`min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${title}"`;
     return `<div class="control"><label for="field${i}">${title}</label><input type="number" id="field${i}" ${attributes}>
-      <input type="range" id="bar${i}" ${attributes}><small>${hint}</small></div>`;
+      <input type="range" id="bar${i}" ${attributes}><small>${hint}${late}</small></div>`;
   }).join(''));
   let initial;
   function update() {
     const inputs=fields.map((f,i)=>el('field'+i));
-    const invalid=inputs.findIndex(input=>!finite(input.valueAsNumber)||!input.validity.valid);
+    // 借来的数没动过，就不查步长，也不当成这个月的数传进模型，由模型自己往后推。
+    const asIs=i=>borrowed[i]&&!touched.has(i);
+    const invalid=inputs.findIndex((input,i)=>!asIs(i)&&(!finite(input.valueAsNumber)||!input.validity.valid));
     inputs.forEach((input,i)=>input.setAttribute('aria-invalid',i===invalid));
     el('error').textContent='';
     try {
@@ -277,7 +289,7 @@ function calculator() {
         const [id,,,,min,max,step]=fields[invalid];
         throw Error(`${id}请填 ${min} 到 ${max} 之间的数，步长 ${step}。`);
       }
-      const changes=inputs.slice(0,3).map((input,i)=>start.月份+'.'+fields[i][0]+'='+input.valueAsNumber);
+      const changes=inputs.slice(0,3).map((input,i)=>start.月份+'.'+fields[i][0]+'='+input.valueAsNumber).filter((_,i)=>!asIs(i));
       const result=window.hogPriceModel(changes,inputs[3].valueAsNumber).lines[base];
       initial ??=result;
       const low=result.rows.reduce((a,b)=>a.猪价<b.猪价?a:b);
@@ -292,7 +304,7 @@ function calculator() {
   }
   fields.forEach((f,i)=>{
     const input=el('field'+i), slider=el('bar'+i);
-    input.oninput=()=>{if(input.validity.valid) slider.value=input.value;update();};
+    input.oninput=()=>{touched.add(i);if(input.validity.valid) slider.value=input.value;update();};
     slider.onkeydown=e=>{
       if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
       e.preventDefault();
@@ -301,12 +313,14 @@ function calculator() {
       slider.oninput();
     };
     slider.oninput=()=>{
+      touched.add(i);
       input.value=Number(slider.value).toFixed(i===0?1:2);
       slider.value=input.value;
       update();
     };
   });
   el('reset').onclick=()=>{
+    touched.clear();
     fields.forEach((f,i)=>{el('field'+i).value=el('bar'+i).value=f[3];});update();
   };
   update();

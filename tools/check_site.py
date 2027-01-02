@@ -74,7 +74,13 @@ def numbers(page):
         root.querySelectorAll('[data-ref],.plot,.kpis,.readout,#results,#sources,#updated,#zone').forEach(e=>e.remove());
         return root.textContent;
     }""")
-    permitted = {REPORT['monthly']['date'],rows('monthly')[0]['月份'][:4],rows('inputs')[-1]['月份'][:4]}
+    permitted = {REPORT['monthly']['date'],rows('monthly')[0]['月份'][:4]}
+    sow_month = rows('sows')[-1]['月份']
+    if sow_month.endswith('-12'):
+        permitted.add(sow_month[:4])
+        assert sow_month[:4]+' 年底能繁母猪' in page.locator('#summary').inner_text()
+    else:
+        assert sow_month+' 月底能繁母猪' in page.locator('#summary').inner_text()
     assert set(re.findall(r'\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?',plain)) == permitted
     assert DATA['updated'] in page.locator('#updated').inner_text()
     zone = DATA['sow_regimes'][-1]
@@ -186,15 +192,53 @@ def links(page):
     print('站内目标与锚点',len(targets),'图片',images,'旧地址跳转通过')
 
 
+def missing(browser, watch):
+    # 故意置空，验证局部降级。只在测试页中变更内存数据。
+    cost = '行业成本_元每公斤'
+    last = rows('inputs')[-1]['月份']
+    known = [r['月份'] for r in rows('inputs')[:-1] if r[cost]][-1]
+    stdout = subprocess.check_output([sys.executable,MODEL,'--set',f'{last}.成本='],encoding='utf-8')
+    avg = next(s for s in stdout.splitlines() if s.startswith('| 2027 全年平均')).split('|')[3].strip()
+    for every in (False,True):
+        page = browser.new_page()
+        watch(page)
+        page.add_init_script("""for (const key of ['DATA','REPORT']) {
+          Object.defineProperty(window,key,{configurable:true,set(v){
+            if(key==='DATA'){ v.kpi.price[1]=null; v.sows.at(-1)[1]=null; v.kpi.piglet=null; }
+            else { v.inputs.rows.slice(EVERY?0:-1).forEach(r=>{r.行业成本_元每公斤=null;}); v.monthly.rows[3]['基准（补一半）']=null; }
+            Object.defineProperty(window,key,{value:v});
+          }});
+        }""".replace('EVERY',str(every).lower()))
+        page.goto(HOME)
+        fit(page)
+        assert page.locator('.kpis').inner_text().count('暂无')>=2
+        assert page.locator('#value td [data-ref]').count()==12
+        controls = page.locator('#controls').inner_text()
+        if every:
+            # 所有月份都没有成本，没有数可借，才显示“暂无”。
+            assert controls.strip() == '暂无' and page.locator('#reset').is_disabled()
+            assert not page.locator('#average').count()
+        else:
+            # 只缺最新月，用之前最近一个有成本的月份，照常算。
+            notes = page.locator('.control small').all_inner_texts()
+            assert [f'这个月还没公布，先用 {known} 月的数。' in x for x in notes] == [False,False,True,False]
+            assert '暂无' not in controls and not page.locator('#error').inner_text()
+            assert page.locator('#average').inner_text() == avg
+        page.close()
+    print('缺最新月成本：先用',known,'月的数，网页与 Python 均为',avg,'；所有月份都缺成本：暂无')
+
+
 def main():
     errors = []
-    with sync_playwright() as api:
-        browser = api.chromium.launch()
-        page = browser.new_page(has_touch=True)
+    def watch(page):
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
         page.on('requestfailed',lambda r:errors.append(r.url+' '+str(r.failure)))
         page.set_default_timeout(4000)
+    with sync_playwright() as api:
+        browser = api.chromium.launch()
+        page = browser.new_page(has_touch=True)
+        watch(page)
         for width in (320,390,768,1440):
             page.set_viewport_size(dict(width=width,height=900))
             for theme in ('light','dark'):
@@ -223,19 +267,7 @@ def main():
         page.locator('#theme').click()
         assert page.locator('html').get_attribute('data-theme') == 'light'
         links(page)
-        # 故意置空，验证局部降级。只在测试页中变更内存数据。
-        page.add_init_script("""for (const key of ['DATA','REPORT']) {
-          Object.defineProperty(window,key,{configurable:true,set(v){
-            if(key==='DATA'){ v.kpi.price[1]=null; v.sows.at(-1)[1]=null; v.kpi.piglet=null; }
-            else { v.inputs.rows.at(-1).行业成本_元每公斤=null; v.monthly.rows[3]['基准（补一半）']=null; }
-            Object.defineProperty(window,key,{value:v});
-          }});
-        }""")
-        page.goto(HOME)
-        fit(page)
-        assert page.locator('.kpis').inner_text().count('暂无')>=2
-        assert '暂无' in page.locator('#controls').inner_text()
-        assert page.locator('#value td [data-ref]').count()==12
+        missing(browser,watch)
         browser.close()
     assert not errors,errors
     print('明暗、宽度、输入异常、缺值和控制台通过')
